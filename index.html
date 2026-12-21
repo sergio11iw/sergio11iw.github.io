@@ -276,14 +276,23 @@
         }
         
         .article-image {
-            height: 200px;
-            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 40px;
-        }
+    height: 200px;
+    background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 40px;
+    overflow: hidden; /* Обрезает края картинки по границам карточки */
+}
+
+.article-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Заполняет 200px по высоте и всю ширину без сжатия */
+    object-position: center; /* Центрирует рисунок (можно поменять на top, если обрезаются лица) */
+    display: block;
+}
         
         .article-content {
             padding: 25px;
@@ -1841,6 +1850,7 @@
             {
     id: 13,
     title: "Роли участников в группе. Феномен «козла отпущения»",
+    image: "14_roli_v_gruppe_kozel_otpuscheniya_1800x400.png",            
     category: "psychology",
     author: "timberbaeva",
     authorName: "Тимербаева Марина",
@@ -2046,22 +2056,28 @@ function renderArticles(list) {
         return;
     }
 
-    container.innerHTML = list.map(a => `
-        <div class="article-card" onclick="openArticle(${a.id})">
-            <div class="article-image"><i class="fas fa-brain"></i></div>
-            <div class="article-content">
-                <h3>${a.title}</h3>
-                <div class="article-meta">
-                    <span>${a.authorName}</span>
-                    <span>${a.date}</span>
-                </div>
-                <p class="article-excerpt">${a.excerpt}</p>
-                <div class="article-tags">
-                    ${a.tags.slice(0, 4).map(t => `<span class="article-tag">${t}</span>`).join('')}
+    container.innerHTML = list.map(a => {
+        const imageContent = a.image
+            ? `<img src="${a.image}" alt="${a.title}" onerror="this.parentElement.innerHTML='<i class=\\'fas fa-brain\\'></i>'">`
+            : `<i class="fas fa-brain"></i>`;
+
+        return `
+            <div class="article-card" onclick="openArticle(${a.id})">
+                <div class="article-image">${imageContent}</div>
+                <div class="article-content">
+                    <h3>${a.title}</h3>
+                    <div class="article-meta">
+                        <span>${a.authorName}</span>
+                        <span>${a.date}</span>
+                    </div>
+                    <p class="article-excerpt">${a.excerpt}</p>
+                    <div class="article-tags">
+                        ${a.tags.slice(0, 4).map(t => `<span class="article-tag">${t}</span>`).join('')}
+                    </div>
                 </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 // ===== ПАРСИНГ ДАТЫ =====
