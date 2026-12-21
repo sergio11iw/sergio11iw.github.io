@@ -2036,162 +2036,144 @@
 }
             
         ];
+       // ===== ОТРИСОВКА СТАТЕЙ =====
+function renderArticles(list) {
+    const container = document.getElementById('articles-container');
+    if (!container) return;
 
-        // Показать определенную страницу
-        function showPage(pageId, articleId = null) {
-            // Скрыть все страницы
-            document.querySelectorAll('.page').forEach(page => {
-                page.style.display = 'none';
-            });
-            
-            // Показать выбранную страницу
-            const pageElement = document.getElementById(`${pageId}-page`);
-            if (pageElement) {
-                pageElement.style.display = 'block';
-            }
-            
-            // Обновить активную ссылку в навигации
-            document.querySelectorAll('nav a').forEach(link => {
-                link.classList.remove('active');
-            });
-            
-            // Добавить активный класс к нужной ссылке
-            const activeLink = document.querySelector(`nav a[onclick*="'${pageId}'"]`);
-            if (activeLink) {
-                activeLink.classList.add('active');
-            }
-            
-            // Если открывается страница статьи, найти статью по ID
-            if (pageId === 'article' && articleId !== null) {
-                showArticle(articleId);
-            }
-            
-            // Если открывается страница статей, обновить список
-            if (pageId === 'articles') {
-                displayArticles();
-            }
-        }
+    if (!list.length) {
+        container.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#7f8c8d;">Статьи не найдены</p>';
+        return;
+    }
 
-        // Показать страницу со статьей
-        function showArticle(articleId) {
-            const article = articles.find(a => a.id === articleId);
-            if (!article) return;
-            
-            const container = document.getElementById('article-content-container');
-            container.innerHTML = `
-                <div class="article-header">
-                    <h1 class="article-title">${article.title}</h1>
-                    <div class="article-meta-large">
-                        <span><strong>Автор:</strong> ${article.authorName}</span>
-                        <span><strong>Дата:</strong> ${article.date}</span>
-                    </div>
-                    <div class="article-tags-large">
-                        ${article.tags.map(tag => `<span class="article-tag-large">${tag}</span>`).join('')}
-                    </div>
+    container.innerHTML = list.map(a => `
+        <div class="article-card" onclick="openArticle(${a.id})">
+            <div class="article-image"><i class="fas fa-brain"></i></div>
+            <div class="article-content">
+                <h3>${a.title}</h3>
+                <div class="article-meta">
+                    <span>${a.authorName}</span>
+                    <span>${a.date}</span>
                 </div>
-                <div class="article-content-full">
-                    ${article.fullContent}
+                <p class="article-excerpt">${a.excerpt}</p>
+                <div class="article-tags">
+                    ${a.tags.slice(0, 4).map(t => `<span class="article-tag">${t}</span>`).join('')}
                 </div>
-            `;
-            
-            // Обновить title страницы
-            document.title = `${article.title} - Психология`;
-        }
+            </div>
+        </div>
+    `).join('');
+}
 
-        // Отображение статей на странице
-        function displayArticles(filteredArticles = null) {
-            const container = document.getElementById('articles-container');
-            container.innerHTML = '';
-            
-            const articlesToShow = filteredArticles || articles;
-            
-            if (articlesToShow.length === 0) {
-                container.innerHTML = '<p style="text-align: center; color: #7f8c8d; font-size: 18px; grid-column: 1 / -1;">Статьи не найдены</p>';
-                return;
-            }
-            
-            articlesToShow.forEach(article => {
-                const articleCard = document.createElement('div');
-                articleCard.className = 'article-card';
-                articleCard.innerHTML = `
-                    <div class="article-image">
-                        <i class="fas fa-file-alt"></i>
-                    </div>
-                    <div class="article-content">
-                        <h3>${article.title}</h3>
-                        <div class="article-meta">
-                            <span>${article.authorName}</span>
-                            <span>${article.date}</span>
-                        </div>
-                        <div class="article-tags">
-                            ${article.tags.map(tag => `<span class="article-tag">${tag}</span>`).join('')}
-                        </div>
-                        <p class="article-excerpt">${article.excerpt}</p>
-                        <button class="btn" onclick="showPage('article', ${article.id})">Читать статью</button>
-                    </div>
-                `;
-                container.appendChild(articleCard);
-            });
-        }
+// ===== ПАРСИНГ ДАТЫ =====
+// "1 декабря 2025" -> Date
+function parseRussianDate(str) {
+    const months = {
+        'января': 0, 'февраля': 1, 'марта': 2, 'апреля': 3,
+        'мая': 4, 'июня': 5, 'июля': 6, 'августа': 7,
+        'сентября': 8, 'октября': 9, 'ноября': 10, 'декабря': 11
+    };
+    const parts = str.trim().split(/\s+/);
+    if (parts.length !== 3) return null;
+    const day = parseInt(parts[0], 10);
+    const month = months[parts[1].toLowerCase()];
+    const year = parseInt(parts[2], 10);
+    if (isNaN(day) || month === undefined || isNaN(year)) return null;
+    return new Date(year, month, day);
+}
 
-        // Применение фильтров
-        function applyFilters() {
-            const dateFilter = document.getElementById('date-filter').value;
-            const topicFilter = document.getElementById('topic-filter').value;
-            const authorFilter = document.getElementById('author-filter').value;
-            
-            let filteredArticles = articles.filter(article => {
-                // Фильтр по теме
-                if (topicFilter !== 'all' && article.category !== topicFilter) {
-                    return false;
-                }
-                
-                // Фильтр по автору
-                if (authorFilter !== 'all' && article.author !== authorFilter) {
-                    return false;
-                }
-                
-                // Фильтр по дате (упрощенная реализация)
-                if (dateFilter !== 'all') {
-                    const articleDate = new Date(article.date);
-                    const now = new Date();
-                    let timeDiff;
-                    
-                    switch(dateFilter) {
-                        case 'week':
-                            timeDiff = 7 * 24 * 60 * 60 * 1000; // 7 дней
-                            break;
-                        case 'month':
-                            timeDiff = 30 * 24 * 60 * 60 * 1000; // 30 дней
-                            break;
-                        case 'year':
-                            timeDiff = 365 * 24 * 60 * 60 * 1000; // 365 дней
-                            break;
-                    }
-                    
-                    if (now - articleDate > timeDiff) {
-                        return false;
-                    }
-                }
-                
-                return true;
-            });
-            
-            displayArticles(filteredArticles);
-        }
+// ===== ФИЛЬТРАЦИЯ + СОРТИРОВКА =====
+function applyFilters() {
+    const dateVal = document.getElementById('date-filter').value;
+    const topicVal = document.getElementById('topic-filter').value;
+    const authorVal = document.getElementById('author-filter').value;
 
-        // Сброс фильтров
-        function resetFilters() {
-            document.getElementById('date-filter').value = 'all';
-            document.getElementById('topic-filter').value = 'all';
-            document.getElementById('author-filter').value = 'all';
-            displayArticles();
-        }
+    let result = [...articles];
 
-        // Инициализация при загрузке страницы
-        document.addEventListener('DOMContentLoaded', function() {
-            displayArticles();
+    // Фильтр по теме
+    if (topicVal !== 'all') {
+        result = result.filter(a => a.category === topicVal);
+    }
+
+    // Фильтр по автору
+    if (authorVal !== 'all') {
+        result = result.filter(a => a.author === authorVal);
+    }
+
+    // Фильтр по дате
+    if (dateVal !== 'all') {
+        const now = new Date();
+        const days = { week: 7, month: 30, year: 365 }[dateVal];
+        const cutoff = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+        result = result.filter(a => {
+            const d = parseRussianDate(a.date);
+            return d && d >= cutoff;
         });
+    }
+
+    // СОРТИРОВКА ПО ДАТЕ (новые сначала)
+    result.sort((a, b) => {
+        const da = parseRussianDate(a.date);
+        const db = parseRussianDate(b.date);
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        return db - da;
+    });
+
+    renderArticles(result);
+}
+
+function resetFilters() {
+    document.getElementById('date-filter').value = 'all';
+    document.getElementById('topic-filter').value = 'all';
+    document.getElementById('author-filter').value = 'all';
+    applyFilters();
+}
+
+// ===== ОТКРЫТИЕ СТАТЬИ =====
+function openArticle(id) {
+    const article = articles.find(a => a.id === id);
+    if (!article) return;
+
+    document.getElementById('article-content-container').innerHTML = `
+        <div class="article-header">
+            <h1 class="article-title">${article.title}</h1>
+            <div class="article-meta-large">
+                <span>${article.authorName}</span>
+                <span>${article.date}</span>
+            </div>
+            <div class="article-tags-large">
+                ${article.tags.map(t => `<span class="article-tag-large">${t}</span>`).join('')}
+            </div>
+        </div>
+        <div class="article-content-full">${article.fullContent}</div>
+    `;
+    showPage('article');
+}
+
+// ===== НАВИГАЦИЯ =====
+function showPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+    const el = document.getElementById(page + '-page');
+    if (el) el.style.display = 'block';
+
+    document.querySelectorAll('nav ul li a').forEach(a => a.classList.remove('active'));
+    const activeLink = document.querySelector(`nav ul li a[onclick*="'${page}'"]`);
+    if (activeLink) activeLink.classList.add('active');
+
+    if (page === 'articles') applyFilters();
+    window.scrollTo(0, 0);
+}
+
+// ===== ИНИЦИАЛИЗАЦИЯ =====
+document.addEventListener('DOMContentLoaded', () => {
+    showPage('home');
+    ['date-filter', 'topic-filter', 'author-filter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', applyFilters);
+    });
+});
+
     </script>
 </body>
 </html>
